@@ -18,6 +18,8 @@
                 type="Kangaroorewards\Core\Model\ProductState\ProductStateClient" />
     <preference for="Kangaroorewards\Core\Model\ProductState\ProductLookupInterface"
                 type="Kangaroorewards\Core\Model\ProductState\ProductLookup" />
+    <preference for="Kangaroorewards\Core\Model\CartActivity\CartActivityClientInterface"
+                type="Kangaroorewards\Core\Model\CartActivity\CartActivityClient" />
     <type name="Magento\InventoryApi\Api\SourceItemsSaveInterface">
         <plugin name="kangaroo_product_state_source_items_save"
                 type="Kangaroorewards\Core\Plugin\SourceItemsSavePlugin" />
