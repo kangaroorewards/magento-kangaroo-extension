@@ -56,7 +56,6 @@ class KangarooEndpoint implements KangarooEndpointInterface
      */
     protected $productRepository;
 
-
     /**
      * @var \Magento\Catalog\Helper\Image
      */
@@ -78,7 +77,7 @@ class KangarooEndpoint implements KangarooEndpointInterface
      * @param \Magento\Catalog\Helper\Image $imageHelper
      * @param \Magento\Store\Model\App\Emulation $emulation
      * ImageHelper $imageHelper,
-     * @param \Psr\Log\LoggerInterface $logger
+     * @param \Psr\Log\LoggerInterface                          $logger
      */
     public function __construct(
         InitKangarooApp                                   $kangarooData,
@@ -484,7 +483,7 @@ class KangarooEndpoint implements KangarooEndpointInterface
 
     public function version()
     {
-        return '2.0.11';
+        return '2.0.12';
     }
 
     public function reclaim($coupon)
@@ -653,5 +652,127 @@ class KangarooEndpoint implements KangarooEndpointInterface
         }
 
         return json_encode(["images" => $images]);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function storeCollectedEvent(
+        $event_type,
+        \Kangaroorewards\Core\Api\Data\CollectedEventResourceInterface $resource,
+        $occurred_at = null,
+        $context = null
+    )
+    {
+        $resourceData = [
+            'id' => $resource->getId(),
+            'type' => $resource->getType(),
+            'name' => $resource->getName(),
+        ];
+        $attributes = $resource->getAttributes();
+        if ($attributes) {
+            $resourceData['attributes'] = array_filter([
+                'quantity' => $attributes->getQuantity(),
+                'product_id' => $attributes->getProductId(),
+                'variant_id' => $attributes->getVariantId(),
+                'sku' => $attributes->getSku(),
+                'name' => $attributes->getName(),
+                'currency' => $attributes->getCurrency(),
+                'price' => $attributes->getPrice(),
+                'categories' => $attributes->getCategories(),
+            ], function ($value) {
+                return $value !== null;
+            });
+        }
+
+        if (!$this->isCustomerLoggedIn()) {
+            return json_encode([
+                'active' => false,
+                'error' => 'Customer authentication is required to submit collected events.',
+            ]);
+        }
+
+        if (empty($resourceData['attributes']['categories'])) {
+            $categoryIds = $this->getCollectedEventCategoryIds(
+                $resourceData['attributes']['product_id'] ?? $resourceData['id'] ?? null
+            );
+            if (!empty($categoryIds)) {
+                $resourceData['attributes']['categories'] = $categoryIds;
+            }
+        }
+
+        $customer = $this->_getCustomer();
+        $data = [
+            'event_type' => $event_type,
+            'customer_id' => (string) $customer->getId(),
+            'domain' => $this->kangarooData->getBaseStoreUrl(),
+            'store_id' => (string) $this->kangarooData->getStoreId(),
+            'resource' => array_filter($resourceData, function ($value) {
+                return $value !== null;
+            }),
+        ];
+
+        if ($occurred_at !== null) {
+            $data['occurred_at'] = $occurred_at;
+        }
+        if ($context !== null && $context->getPageUrl() !== null) {
+            $data['context'] = ['page_url' => $context->getPageUrl()];
+        }
+
+        try {
+            return $this->request->post('magento/collected-events', $data);
+        } catch (\Exception $exception) {
+            $this->logger->error('[Kangaroo Rewards] Collected event forwarding failed', [
+                'event_type' => $event_type,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return json_encode(['active' => false, 'error' => $exception->getMessage()]);
+        }
+    }
+
+    /**
+     * Storefront events carry the child product's categories, which are often empty because Magento
+     * assigns categories to the configurable parent; the event's product_id is the parent id.
+     *
+     * @param mixed $productId
+     * @return string[]
+     */
+    private function getCollectedEventCategoryIds($productId)
+    {
+        if (empty($productId) || !is_numeric($productId)) {
+            return [];
+        }
+
+        try {
+            $product = $this->productRepository->getById((int) $productId);
+        } catch (\Magento\Framework\Exception\NoSuchEntityException $exception) {
+            return [];
+        }
+
+        return array_values(array_map('strval', (array) $product->getCategoryIds()));
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function notifyShipmentUpdate($orderId, $domain, $storeId)
+    {
+        try {
+            return $this->request->post('magento/shipment-update', [
+                'orderId' => $orderId,
+                'domain' => $domain,
+                'storeId' => $storeId,
+            ]);
+        } catch (\Exception $exception) {
+            $this->logger->error('[Kangaroo Rewards] Shipment update notification failed', [
+                'order_id' => $orderId,
+                'domain' => $domain,
+                'store_id' => $storeId,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return json_encode(['active' => false, 'error' => $exception->getMessage()]);
+        }
     }
 }

@@ -130,4 +130,30 @@ interface KangarooEndpointInterface
      */
     public function getProductImages($sku);
 
+    /**
+     * Forward a storefront event to the integration API.
+     *
+     * @param string $event_type
+     * @param \Kangaroorewards\Core\Api\Data\CollectedEventResourceInterface $resource
+     * @param string|null $occurred_at
+     * @param \Kangaroorewards\Core\Api\Data\CollectedEventContextInterface|null $context
+     * @return string
+     */
+    public function storeCollectedEvent(
+        $event_type,
+        \Kangaroorewards\Core\Api\Data\CollectedEventResourceInterface $resource,
+        $occurred_at = null,
+        $context = null
+    );
+
+    /**
+     * Notify the integration API that Magento shipment tracking changed.
+     *
+     * @param int $orderId
+     * @param string $domain
+     * @param string $storeId
+     * @return string
+     */
+    public function notifyShipmentUpdate($orderId, $domain, $storeId);
+
 }
