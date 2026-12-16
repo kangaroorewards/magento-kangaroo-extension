@@ -4,8 +4,24 @@
             type="Kangaroorewards\Core\Model\StoreManagement" />
     <preference for="Kangaroorewards\Core\Api\Data\KangarooCredentialInterface"
                 type="Kangaroorewards\Core\Model\KangarooCredential" />
+    <preference for="Kangaroorewards\Core\Api\Data\CollectedEventResourceInterface"
+                type="Kangaroorewards\Core\Model\CollectedEvent\Resource" />
+    <preference for="Kangaroorewards\Core\Api\Data\CollectedEventAttributesInterface"
+                type="Kangaroorewards\Core\Model\CollectedEvent\Attributes" />
+    <preference for="Kangaroorewards\Core\Api\Data\CollectedEventContextInterface"
+                type="Kangaroorewards\Core\Model\CollectedEvent\Context" />
     <preference for="Kangaroorewards\Core\Api\KangarooCredentialRepositoryInterface"
             type="Kangaroorewards\Core\Model\KangarooCredentialRepository" />
     <preference for="Kangaroorewards\Core\Api\KangarooEndpointInterface"
                 type="Kangaroorewards\Core\Model\KangarooEndpoint" />
+    <preference for="Kangaroorewards\Core\Model\ProductState\ProductStateClientInterface"
+                type="Kangaroorewards\Core\Model\ProductState\ProductStateClient" />
+    <preference for="Kangaroorewards\Core\Model\ProductState\ProductLookupInterface"
+                type="Kangaroorewards\Core\Model\ProductState\ProductLookup" />
+    <preference for="Kangaroorewards\Core\Model\CartActivity\CartActivityClientInterface"
+                type="Kangaroorewards\Core\Model\CartActivity\CartActivityClient" />
+    <type name="Magento\InventoryApi\Api\SourceItemsSaveInterface">
+        <plugin name="kangaroo_product_state_source_items_save"
+                type="Kangaroorewards\Core\Plugin\SourceItemsSavePlugin" />
+    </type>
 </config>
